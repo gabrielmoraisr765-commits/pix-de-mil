@@ -1,0 +1,203 @@
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pix de Mil 🎟️</title>
+<style>
+body {
+    margin:0;
+    font-family:Arial;
+    color:white;
+    text-align:center;
+    background: linear-gradient(135deg,#000,#0f2027,#203a43,#2c5364);
+}
+header {
+    background:#00c853;
+    padding:15px;
+    font-size:22px;
+    font-weight:bold;
+}
+.container {
+    max-width:500px;
+    margin:auto;
+    padding:10px;
+}
+.prize {
+    background:#111;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:10px;
+    font-size:18px;
+}
+.grid {
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:5px;
+    max-height:300px;
+    overflow:auto;
+}
+.numero {
+    padding:10px;
+    background:#222;
+    border-radius:5px;
+    cursor:pointer;
+}
+.livre { background:#222; }
+.selecionado { background:#00c853; }
+.reservado { background:#ff9800; }
+.pago { background:#f44336; }
+input, button {
+    width:95%;
+    padding:10px;
+    margin-top:8px;
+    border:none;
+    border-radius:5px;
+}
+.pix { background:#00c853; color:white; }
+.copy { background:#555; color:white; }
+.whats { background:#25D366; color:white; }
+.admin {
+    display:none;
+    background:#111;
+    padding:10px;
+    margin-top:15px;
+    border-radius:10px;
+}
+.alerta {
+    color:yellow;
+    font-weight:bold;
+}
+.timer {
+    font-size:18px;
+    margin:10px 0;
+}
+</style>
+</head>
+<body>
+<header>🎟️ PIX DE MIL 💰</header>
+<div class="container">
+<div class="prize">
+🔥 Ganhe R$ 1.000 via Pix<br>
+💸 Apenas R$ 8 por número<br>
+🎯 Apenas 500 números!
+</div>
+<div class="timer">
+⏳ Sorteio em: <span id="tempo"></span>
+</div>
+<p class="alerta" id="alerta"></p>
+<input id="nome" placeholder="Seu nome">
+<div class="grid" id="grid"></div>
+<p>🎟️ Selecionados: <span id="lista"></span></p>
+<p>💰 Total: R$ <span id="total">0</span></p>
+<p>📊 Vendidos: <span id="vendidosCount"></span>/500</p>
+<button class="pix" onclick="mostrarPix()">💳 Ver Pix</button>
+<button class="copy" onclick="copiarPix()">📋 Copiar Pix</button>
+<button class="whats" onclick="enviarWhats()">📲 Já paguei</button>
+<p id="pixArea"></p>
+<div class="admin" id="admin">
+<h3>🔐 Painel Admin</h3>
+<input id="numAdmin" placeholder="Número (001)">
+<button onclick="marcarPago()">Marcar PAGO</button>
+<button onclick="marcarReservado()">Reservar</button>
+<button onclick="limparNumero()">Liberar</button>
+</div>
+</div>
+<script>
+let preco = 8;
+let chavePix = "dd0c85af-17de-4a01-ba04-6239d36ab231";
+let telefone = "5588981850519";
+let selecionados = [];
+let status = JSON.parse(localStorage.getItem("statusRifa")) || {};
+if(window.location.hash === "#admin123"){
+ document.getElementById("admin").style.display="block";
+}
+let grid = document.getElementById("grid");
+for(let i=1;i<=500;i++){
+ let num = String(i).padStart(3,'0');
+ let div = document.createElement("div");
+ div.innerText = num;
+ atualizarCor(div,num);
+ div.onclick = ()=>{
+   if(status[num]==="pago") return;
+   if(selecionados.includes(num)){
+     selecionados = selecionados.filter(n=>n!==num);
+   } else {
+     selecionados.push(num);
+   }
+   atualizarTela();
+ }
+ grid.appendChild(div);
+}
+function atualizarCor(div,num){
+ div.className="numero";
+ if(status[num]==="pago") div.classList.add("pago");
+ else if(status[num]==="reservado") div.classList.add("reservado");
+ else if(selecionados.includes(num)) div.classList.add("selecionado");
+ else div.classList.add("livre");
+}
+function atualizarTela(){
+ document.getElementById("lista").innerText = selecionados.join(", ");
+ document.getElementById("total").innerText = selecionados.length*preco;
+ document.querySelectorAll(".numero").forEach(div=>{
+   atualizarCor(div,div.innerText);
+ });
+ atualizarContador();
+}
+function atualizarContador(){
+ let vendidos = Object.values(status).filter(s=>s==="pago").length;
+ document.getElementById("vendidosCount").innerText = vendidos;
+ if(vendidos > 400){
+   document.getElementById("alerta").innerText = "🔥 Restam poucos números!";
+ }
+}
+function mostrarPix(){
+ let total = selecionados.length*preco;
+ document.getElementById("pixArea").innerHTML = `💳 Pague R$ ${total}<br>Pix: <b>${chavePix}</b>`;
+}
+function copiarPix(){
+ navigator.clipboard.writeText(chavePix);
+ alert("Pix copiado!");
+}
+function enviarWhats(){
+ let nome = document.getElementById("nome").value;
+ let total = selecionados.length*preco;
+ if(!nome || selecionados.length==0){
+   alert("Preencha tudo!");
+   return;
+ }
+ let msg = `Olá, sou ${nome}%0AEscolhi: ${selecionados.join(", ")}%0ATotal: R$ ${total}`;
+ window.open(`https://wa.me/${telefone}?text=${msg}`);
+}
+function marcarPago(){
+ let n = document.getElementById("numAdmin").value;
+ status[n]="pago";
+ salvar();
+}
+function marcarReservado(){
+ let n = document.getElementById("numAdmin").value;
+ status[n]="reservado";
+ salvar();
+}
+function limparNumero(){
+ let n = document.getElementById("numAdmin").value;
+ delete status[n];
+ salvar();
+}
+function salvar(){
+ localStorage.setItem("statusRifa",JSON.stringify(status));
+ atualizarTela();
+}
+let futuro = new Date().getTime() + (7*24*60*60*1000);
+setInterval(()=>{
+ let agora = new Date().getTime();
+ let diff = futuro - agora;
+ let d = Math.floor(diff/(1000*60*60*24));
+ let h = Math.floor((diff%(1000*60*60*24))/(1000*60*60));
+ let m = Math.floor((diff%(1000*60*60))/(1000*60));
+ document.getElementById("tempo").innerText = `${d}d ${h}h ${m}m`;
+},1000);
+atualizarTela();
+</script>
+</body>
+</html>
+:::
